@@ -5,6 +5,7 @@ import torch
 import pandas as pd
 import os
 import json
+import argparse
 from transformers import ViTForImageClassification
 from PIL import Image
 import torchvision.transforms as transforms
@@ -12,20 +13,43 @@ from sklearn.preprocessing import LabelEncoder
 
 
 def main():
+    parser = argparse.ArgumentParser(description='Run model evaluation on test data')
+    parser.add_argument('--test-data-path', type=str, default='test_data',
+                        help='Path to the directory containing test images')
+    parser.add_argument('--model-path', type=str, default='weights/vit_b16_hacx.pth',
+                        help='Path to the model checkpoint file')
+    args = parser.parse_args()
+    
+    # Check if model file exists
+    if not os.path.exists(args.model_path):
+        print(f"Error: Model file not found at {args.model_path}")
+        return
+    
     # Load model
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print(f"Using device: {device}")
     
-    model = ViTForImageClassification.from_pretrained(
-        'google/vit-base-patch16-384', 
-        num_labels=3, 
-        ignore_mismatched_sizes=True
-    )
+    # Auto-detect model type based on file path/content
+    model_path_lower = args.model_path.lower()
+    checkpoint = torch.load(args.model_path, map_location=device)
     
-    checkpoint = torch.load('weights/vit_b16_hacx.pth', map_location=device)
-    model.load_state_dict(
-        checkpoint['model_state_dict'] if 'model_state_dict' in checkpoint else checkpoint
-    )
+    if 'convnext' in model_path_lower or args.model_path.endswith('.bin'):
+        import timm
+        model = timm.create_model('convnext_tiny', pretrained=False, num_classes=3)
+        image_size = 224
+        print("Detected ConvNext model (timm)")
+        model.load_state_dict(checkpoint)
+    else:
+        model = ViTForImageClassification.from_pretrained(
+            'google/vit-base-patch16-384', 
+            num_labels=3, 
+            ignore_mismatched_sizes=True
+        )
+        image_size = 384
+        print("Detected ViT model")
+        model.load_state_dict(
+            checkpoint['model_state_dict'] if 'model_state_dict' in checkpoint else checkpoint
+        )
     model.to(device).eval()
     
     # Load test annotations
@@ -44,7 +68,7 @@ def main():
     
     # Process test images
     transform = transforms.Compose([
-        transforms.Resize((384, 384)),
+        transforms.Resize((image_size, image_size)),
         transforms.ToTensor(),
         transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
     ])
@@ -52,7 +76,7 @@ def main():
     results = []
     
     # Find all test images
-    for root, _, files in os.walk('test_data'):
+    for root, _, files in os.walk(args.test_data_path):
         for file in files:
             if file.endswith('.tif') and file in test_annotations:
                 img_path = os.path.join(root, file)

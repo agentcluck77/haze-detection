@@ -1,6 +1,6 @@
 .venv/
 __pycache__
-evaluation/weights/
+evaluation/weights/*
 wandb/
 hacx/
 dataset.zip

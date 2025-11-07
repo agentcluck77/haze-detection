@@ -1,0 +1,74 @@
+# Training Configuration for ConvNeXt-Base on HacX Dataset
+
+# Model Configuration
+model:
+  name: "timm/convnextv2_nano.fcmae_ft_in22k_in1k"
+  image_size: 224   # training resolution (match pretrain)
+
+# Data Configuration
+data:
+  train_dir: "HacX-dataset/train"
+  batch_size: 32    # drop to 16/8 if OOM
+  num_workers: 4
+
+# Training Hyperparameters
+training:
+  num_epochs: 30
+  learning_rate: 4e-4
+  weight_decay: 0.01
+  scheduler: "cosine"
+  warmup_steps: 500
+  layer_decay: 1.0
+  mixed_precision: true
+
+# Optimizer Configuration
+optimizer:
+  type: "adamw"
+
+# Advanced Training Techniques
+advanced:
+  use_ema: false
+  ema_decay: 0.9999
+  random_erasing_prob: 0.0
+
+# Data Augmentation
+augmentation:
+  random_resized_crop:
+    scale: [0.8, 1.0]
+    ratio: [0.75, 1.33]
+  horizontal_flip_prob: 0.5
+  vertical_flip_prob: 0.0
+  rotation_degrees: 0
+  mixup_alpha: 0.0
+  color_jitter:
+    brightness: 0.0
+    contrast: 0.0
+    saturation: 0.0
+    hue: 0.0
+  random_erasing_prob: 0.0
+
+# Checkpointing and Logging
+checkpointing:
+  save_dir: "checkpoints/convnext"
+  save_best_only: true
+
+logging:
+  project_name: "hacx-convnext-training"
+  run_name: "convnext-timm-nano"
+  log_every_n_steps: 50
+
+# Hardware Configuration
+hardware:
+  device: "cuda"
+  pin_memory: true
+  cudnn_benchmark: true
+
+# Loss Function
+loss:
+  type: "cross_entropy"
+  label_smoothing: 0.1
+
+# Evaluation Configuration
+evaluation:
+  eval_every_n_epochs: 1
+  compute_metrics: true

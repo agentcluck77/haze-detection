@@ -90,6 +90,19 @@ cp checkpoints/best_model.pth evaluation/weights/vit_b16_hacx.pth
 cd evaluation
 uv run python run_evaluation.py
 
+# Run evaluation with custom test data path
+uv run python run_evaluation.py --test-data-path /path/to/custom/test/data
+
+# Run evaluation with custom model path
+uv run python run_evaluation.py --model-path /path/to/custom/model.pth
+
+# Run evaluation with both custom paths
+uv run python run_evaluation.py --test-data-path /path/to/custom/test/data --model-path /path/to/custom/model.pth
+
+# Run evaluation with model (type is auto-detected from file path/extension)
+uv run python run_evaluation.py --model-path checkpoints/convnext/best_model/pytorch_model.bin
+
+
 # Compute metrics
 uv run python compute_metrics.py --predictions output/predictions.csv --weights weights --output output/eval_result.csv
 ```
